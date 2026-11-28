@@ -33,6 +33,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
+import joblib
 from sklearn.linear_model import LogisticRegression
 from sklearn.preprocessing import StandardScaler
 
@@ -101,6 +102,27 @@ class NodeClassifier:
 
     def print_report(self, report: dict) -> None:
         evaluation.print_report(report)
+
+    # -------------------------------------------------------------- persistência
+    def save(self, path) -> None:
+        """
+        Salva o scaler + o modelo treinado em `path` (1 arquivo .joblib; cria as
+        pastas do caminho se precisar). Para usar em outra aplicação, carregue com
+        `NodeClassifier.load(path)` -- não precisa ter `diplo_graph03` instalado
+        como pacote, só o scikit-learn/joblib na mesma versão (ou compatível).
+        """
+        path = Path(path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        joblib.dump({"scaler": self.scaler, "clf": self.clf}, path)
+
+    @classmethod
+    def load(cls, path) -> "NodeClassifier":
+        """Recria um NodeClassifier já treinado a partir de um arquivo salvo com `save`."""
+        data = joblib.load(Path(path))
+        obj = cls.__new__(cls)   # não chama __init__: evita recriar scaler/clf "zerados"
+        obj.scaler = data["scaler"]
+        obj.clf = data["clf"]
+        return obj
 
 
 # ------------------------------------------------------------------ pós-processamento BIO

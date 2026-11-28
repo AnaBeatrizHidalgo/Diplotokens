@@ -24,6 +24,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
+import joblib
 import numpy as np
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import precision_recall_fscore_support
@@ -130,6 +131,26 @@ class EdgeClassifier:
         print(f"{'tipo':30s} {'P':>6s} {'R':>6s} {'F1':>6s} {'n':>6s}")
         for typ, m in report.items():
             print(f"{typ:30s} {m['p']:6.3f} {m['r']:6.3f} {m['f1']:6.3f} {m['support']:6d}")
+
+    # -------------------------------------------------------------- persistência
+    def save(self, path) -> None:
+        """
+        Salva o scaler + o modelo treinado em `path` (1 arquivo .joblib; cria as
+        pastas do caminho se precisar). Espelha `NodeClassifier.save` -- mesma ideia,
+        carregue com `EdgeClassifier.load(path)` em outra aplicação.
+        """
+        path = Path(path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        joblib.dump({"scaler": self.scaler, "clf": self.clf}, path)
+
+    @classmethod
+    def load(cls, path) -> "EdgeClassifier":
+        """Recria um EdgeClassifier já treinado a partir de um arquivo salvo com `save`."""
+        data = joblib.load(Path(path))
+        obj = cls.__new__(cls)   # não chama __init__: evita recriar scaler/clf "zerados"
+        obj.scaler = data["scaler"]
+        obj.clf = data["clf"]
+        return obj
 
 
 # ------------------------------------------------------------------ máscara de esquema
