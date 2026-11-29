@@ -45,16 +45,21 @@ Projeto 3 da matéria NLP da Unicamp 2s2026.
     │
     ├── config.py               <- Store useful variables and configuration
     │
-    ├── dataset.py              <- Scripts to download or generate data
-    │
-    ├── features.py             <- Code to create features for modeling
-    │
-    ├── modeling                
-    │   ├── __init__.py 
-    │   ├── predict.py          <- Code to run model inference with trained models          
-    │   └── train.py            <- Code to train models
     │
     └── plots.py                <- Code to create visualizations
+    │
+    ├── config.py
+    ├── schema.py                 <- compartilhado: tipos de nó/aresta, triplas permitidas, e o objeto Graph
+    ├── evaluation.py             <- compartilhado: mesmas métricas para as 3 abordagens
+    ├── preprocessing/
+    │   ├── dataset.py            <- compartilhado: leitura, divisão por caso, conversão
+    │   └── windows.py            <- compartilhado: recorta casos em janelas de k linhas
+    │
+    └── modeling/
+        ├── seq2tags/             <- Adaptação da rede do projeto 2. Duas etapas: classificador de nós --> classificador de arestas
+        ├── seq2seq/              <- Modelo de linguagem com decoder para "escrever" o grafo com palavras
+        └── seq2matrix/           <- Rede que gera diretamente a matriz de adjacência do grafo
+
 ```
 
 --------
