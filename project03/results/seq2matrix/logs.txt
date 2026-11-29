@@ -1,0 +1,94 @@
+python -m diplo_graph03.modeling.seq2matrix.evaluate --checkpoint models/seq2matrix/v2_empty_weight_0.3/best.pt --split test --node-thr 0.5 --edge-thr 0.5 --bootstrap 1000 --ceiling --save results/seq2matrix_test_metrics.json
+AVISO: o conjunto de teste só deve ser usado no final, uma vez, com a configuração já escolhida.
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 199/199 [00:00<00:00, 19491.08it/s]
+[transformers] BertModel LOAD REPORT from: microsoft/BiomedNLP-BiomedBERT-base-uncased-abstract-fulltext
+Key                                        | Status     | Details
+-------------------------------------------+------------+--------
+cls.predictions.transform.LayerNorm.bias   | UNEXPECTED |        
+cls.predictions.decoder.bias               | UNEXPECTED |        
+cls.predictions.bias                       | UNEXPECTED |        
+cls.predictions.transform.dense.bias       | UNEXPECTED |        
+cls.predictions.transform.LayerNorm.weight | UNEXPECTED |        
+cls.seq_relationship.bias                  | UNEXPECTED |        
+cls.seq_relationship.weight                | UNEXPECTED |        
+cls.predictions.decoder.weight             | UNEXPECTED |        
+cls.predictions.transform.dense.weight     | UNEXPECTED |        
+
+Notes:
+- UNEXPECTED:   can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+30 casos (test) | época do checkpoint: 8 | limiares: nó 0.5, aresta 0.5 | schema_mask=True dedupe=True
+gabarito: 2184 menções de nós (sem o paciente), 1805 arestas   <- compare com as contagens ouro dos outros modelos
+
+NÓS (menções, sem o PATIENT)
+tipo                              P      R     F1      n
+ANATOMY                       0.590  0.772  0.669    434
+DISEASE                       0.515  0.627  0.565    166
+DRUG                          0.805  0.798  0.802    129
+EFFECT                        0.000  0.000  0.000      0
+EXAM                          0.719  0.675  0.696    625
+RESULT                        0.697  0.772  0.732    337
+SYMPTOM                       0.643  0.738  0.687    493
+micro                         0.655  0.727  0.689   2184
+
+ARESTAS
+tipo                              P      R     F1      n
+AFFECTS                       0.125  0.222  0.160     18
+DIAGNOSED_WITH                0.471  0.674  0.554     95
+FAMILY_HISTORY                0.000  0.000  0.000      0
+HAS_EFFECT                    0.000  0.000  0.000      0
+HAS_SYMPTOM                   0.683  0.632  0.656    408
+OCCURS_IN                     0.581  0.301  0.397    249
+PERSONAL_HISTORY              0.500  0.500  0.500      4
+REVEALS                       0.649  0.417  0.507    487
+TAKES                         0.814  0.823  0.819     96
+UNDERGOES                     0.702  0.643  0.671    448
+micro (só arestas positivas)  0.649  0.539  0.589   1805
+micro paciente                0.674  0.657  0.666   1051
+micro semântica               0.595  0.374  0.459    754
+
+nós:     ouro 2184 | previstos 2424 | corretos 1588
+arestas: ouro 1805 | previstas 1499 | corretas 973
+arestas válidas no esquema: 1533/1533
+F1 de nós: 0.689  IC 95% [0.656, 0.717]  (bootstrap sobre 30 casos)
+F1 de arestas: 0.589  IC 95% [0.555, 0.626]  (bootstrap sobre 30 casos)
+
+--- TETO desta configuração (o gabarito passado pelo processamento de dados) ---
+casos: 30 | janelas: 656 | janelas truncadas pelo max_len: 1
+nós:      2107/2116 mantidos (99.6%)
+   - nodes_dropped_no_token: 4
+   - nodes_dropped_span_too_long: 2
+   - nodes_dropped_over_max_nodes: 3
+arestas:  1816/1823 mantidas (99.6%)
+   - edges_lost_dropped_node: 7
+(as arestas que cruzam janelas já ficaram de fora do gabarito: ver windows.window_stats)
+teto  nós F1 0.980 (R 0.962) | arestas F1 0.985 (R 0.973)
+modelo nós F1 0.689 (R 0.727) | arestas F1 0.589 (R 0.539)
+fração do teto: nós 70.3% | arestas 59.8%
+
+salvo em results/seq2matrix_test_metrics.json
+
+-------------------------------------------------------
+
+python -m diplo_graph03.modeling.seq2matrix.predict --checkpoint models/seq2matrix/v2_empty_weight_0.3/best.pt --split test --node-thr 0.5 --edge-thr 0.5
+AVISO: o conjunto de teste só deve ser usado no final, uma vez, com a configuração já escolhida.
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights: 100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 199/199 [00:00<00:00, 21224.83it/s]
+[transformers] BertModel LOAD REPORT from: microsoft/BiomedNLP-BiomedBERT-base-uncased-abstract-fulltext
+Key                                        | Status     | Details
+-------------------------------------------+------------+--------
+cls.predictions.transform.dense.bias       | UNEXPECTED |        
+cls.seq_relationship.bias                  | UNEXPECTED |        
+cls.seq_relationship.weight                | UNEXPECTED |        
+cls.predictions.bias                       | UNEXPECTED |        
+cls.predictions.decoder.weight             | UNEXPECTED |        
+cls.predictions.decoder.bias               | UNEXPECTED |        
+cls.predictions.transform.LayerNorm.weight | UNEXPECTED |        
+cls.predictions.transform.dense.weight     | UNEXPECTED |        
+cls.predictions.transform.LayerNorm.bias   | UNEXPECTED |        
+
+Notes:
+- UNEXPECTED:   can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+30 casos (test) | dispositivo: cuda | época do checkpoint: 8
+nós previstos: 2454 | arestas previstas: 1533 | arestas válidas no esquema: 1533/1533
+salvo em models\seq2matrix\v2_empty_weight_0.3\pred_test.json
