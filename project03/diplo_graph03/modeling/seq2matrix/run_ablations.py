@@ -33,43 +33,15 @@ RUNS_DIR = config.MODELS_DIR / "seq2matrix"
 LOGS_DIR = RUNS_DIR / "_logs"
 
 # aplicado a TODAS as execuções (a "base" nova)
-BASE_OVERRIDES = {"freeze_encoder": False, "early_stopping_patience": 5}
+BASE_OVERRIDES = {"freeze_encoder": False, "early_stopping_patience": 5, "focal_gamma": 1.0}
 
 # nome -> chaves trocadas em relação à base (uma por vez, exceto onde os alvos exigem)
-ABLATIONS: dict[str, dict] = {
-    "base": {},
-    # encoder
-    "lr_encoder_1e-5": {"lr_encoder": 1e-5},
-    "lr_encoder_5e-5": {"lr_encoder": 5e-5},
-    # decoder
-    #"decoder_layers_1": {"decoder_layers": 1},
-    #"decoder_layers_4": {"decoder_layers": 4},
-    "decoder_dropout_0.3": {"decoder_dropout": 0.3},
-    #"patient_slot_false": {"patient_slot": False},
-    # cabeças
-    #"edge_features_concat": {"edge_features": "concat"},
-    "edge_features_concat_diff": {"edge_features": "concat_diff"},
-    "edge_hidden_256": {"edge_hidden": 256},
-    "edge_dropout_0.5": {"edge_dropout": 0.5},
-    # pareamento e perdas
-    #"matching_text_order": {"matching": "text_order"},
-    "empty_weight_0.05": {"empty_weight": 0.05},
+ABLATIONS = {
+    "base": {},                                # base nova (focal_gamma=1)
     "empty_weight_0.3": {"empty_weight": 0.3},
-    "loss_w_edges_0.5": {"loss_w_edges": 0.5},
     "loss_w_edges_2": {"loss_w_edges": 2.0},
-    "edge_loss_ce": {"edge_loss": "ce"},
-    "focal_gamma_1": {"focal_gamma": 1.0},
-    "focal_gamma_3": {"focal_gamma": 3.0},
-    "edge_neg_ratio_5": {"edge_neg_ratio": 5},
-    #"edge_neg_ratio_10": {"edge_neg_ratio": 10},
-    # treino
-    "lr_5e-5": {"lr": 5e-5},
-    "lr_3e-4": {"lr": 3e-4},
-    # dados (os alvos mudam: comparar pelo F1 do grafo). Janelas maiores precisam de max_nodes/max_len maiores;
-    # AJUSTE com os percentis de `python -m diplo_graph03.preprocessing.windows`.
-    "window_lines_2": {"window_lines": 2, "max_nodes": 32, "max_len": 320},
-    #"window_lines_3": {"window_lines": 3, "max_nodes": 44, "max_len": 448},
-    "mask_digits_true": {"mask_digits": True},
+    "edge_hidden_256": {"edge_hidden": 256},
+    "decoder_dropout_0.3": {"decoder_dropout": 0.3},
 }
 
 
