@@ -76,11 +76,15 @@ A abordagem Seq2Seq trata a extração de grafos de conhecimento como uma tarefa
 
 ### 3. Seq2Matrix — Predição direta de grafos
 
-A abordagem Seq2Matrix busca prever os componentes do grafo diretamente a partir de representações contextualizadas do texto clínico. A arquitetura utiliza um encoder de linguagem e mecanismos de predição conjunta de tipos de nós, spans textuais e relações, representadas por uma matriz de adjacência.
+Diferentemente da Seq2Tags, que separa a classificação de nós e arestas em dois classificadores, e da Seq2Seq, que gera o grafo token a token, a Seq2Matrix prevê o grafo **de uma só vez**: um conjunto de nós e uma matriz de arestas entre eles, produzidos por uma única rede treinada de ponta a ponta.
 
-Diferentemente da Seq2Tags, que separa a classificação de nós e arestas em dois classificadores, a Seq2Matrix integra essas tarefas em uma única arquitetura neural.
+**Inspiração.** A ideia de representar um grafo como matrizes de tamanho fixo vem de modelos generativos de grafos pequenos. O MolGAN (DE CAO; KIPF, 2018) gera moléculas diretamente como uma matriz de tipos de nó e um tensor de adjacência com o tipo de cada ligação (incluindo "sem ligação"), e o GraphVAE (SIMONOVSKY; KOMODAKIS, 2018) também decodifica um grafo de tamanho máximo pré-definido em um único passo. Aqui o contexto é diferente: o grafo não é gerado a partir de um vetor latente, mas **condicionado a um texto clínico**, e os nós precisam apontar para trechos do texto. Para isso, adotamos do DETR (CARION et al., 2020) o mecanismo de *queries* aprendidas, que "perguntam" ao texto quais entidades existem, e o pareamento húngaro com o gabarito, que dispensa qualquer ordem entre os nós. A Seq2Matrix contrasta com abordagens em duas etapas, como a de MELNYK; DOGNIN; DAS (2022), que gera os nós e só depois classifica as arestas.
 
-[Descrever o encoder, a estrutura dos slots, as cabeças de predição, a matriz de adjacência, o pareamento, as funções de perda, o treinamento e os detalhes de implementação.]
+**Arquitetura.**
+- O texto é dividido em janelas de uma linha, e um encoder BERT (PubMedBERT) gera a representação de cada token.
+- Um decoder com um número fixo de *queries* aprendidas (estilo DETR) atende aos tokens. Cada query representa um possível nó e prevê o seu tipo (os 7 tipos de nó ou `EMPTY`, "sem nó") e o início e o fim do trecho do texto a que ele se refere. O paciente ocupa um slot fixo.
+- Os estados dos slots alimentam um classificador de arestas sobre **todos os pares**, produzindo a matriz de adjacência do grafo, em que cada par recebe um dos 10 tipos de relação ou `NO_EDGE`.
+- Na inferência, uma query vira nó se não for prevista como `EMPTY`, e uma aresta existe se o par não for `NO_EDGE`. Uma máscara de esquema bloqueia relações incompatíveis com os tipos dos nós (como no modelo lógico), e queries que apontam para o mesmo trecho são deduplicadas. Por fim, os grafos das janelas são fundidos no grafo do caso.
 
 ```mermaid
 flowchart TD
@@ -136,13 +140,22 @@ flowchart TD
     DECODE --> EDGE
 ```
 
-| Símbolo | Significado | Valor sugerido |
-|---|---|---|
-| L | tokens da janela | ~30 a 80 (uma frase) |
-| N | slots por janela (1 paciente + N−1 candidatos) | ~16 |
-| M | nós reais no gabarito da janela (sem o paciente) | varia, M ≤ N−1 |
-| 8 | 7 tipos de nó (DISEASE, SYMPTOM, DRUG, EXAM, ANATOMY, EFFECT, RESULT) + VAZIO | fixo |
-| 11 | 10 tipos de aresta + SEM_ARESTA | fixo |
+| Símbolo | Significado |
+|---|---|
+| L | tokens da janela |
+| N | slots por janela (1 paciente + N−1 candidatos) |
+| M | nós reais no gabarito da janela (sem o paciente) |
+| 8 | 7 tipos de nó (DISEASE, SYMPTOM, DRUG, EXAM, ANATOMY, EFFECT, RESULT) + VAZIO |
+| 11 | 10 tipos de aresta + SEM_ARESTA |
+
+**Decisões de projeto.**
+- **Pareamento húngaro:** as queries não têm ordem natural, então a perda é calculada após alinhá-las ao gabarito de forma ótima. Sem isso, o modelo é forçado a aprender uma ordem arbitrária, e as ablações confirmaram a perda de desempenho.
+- **Desbalanceamento:** quase todos os pares de nós não têm relação, e a maioria das queries não corresponde a nenhum nó. Por isso, usamos perda focal nas arestas e um peso reduzido para `EMPTY` na perda dos nós.
+- **Encoder ajustado em conjunto:** treinar o encoder junto com o decoder foi a decisão de maior impacto; com poucos casos de treino, isso exige parada antecipada para controlar o *overfitting*.
+- **Janelas curtas:** limitam o tamanho da matriz de arestas, ao custo de perder relações entre linhas diferentes.
+- **Configuração escolhida em validação:** hiperparâmetros, limiares de decodificação e pesos da perda foram definidos por ablações (uma alteração por vez) no conjunto de validação, e o teste foi usado uma única vez ao final. Os resultados estão na seção *Resultados* e na comparação entre arquiteturas.
+
+**Limitações.** O modelo só vê uma linha por vez, então relações entre linhas são perdidas; o número de nós por janela é limitado pelo de queries; e cada nó é associado a uma única menção por janela.
 
 ### 4. Avaliação dos modelos
 
