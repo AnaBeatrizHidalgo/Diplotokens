@@ -37,11 +37,8 @@ BASE_OVERRIDES = {"freeze_encoder": False, "early_stopping_patience": 5, "focal_
 
 # nome -> chaves trocadas em relação à base (uma por vez, exceto onde os alvos exigem)
 ABLATIONS = {
-    "base": {},                                # base nova (focal_gamma=1)
-    "empty_weight_0.3": {"empty_weight": 0.3},
-    "loss_w_edges_2": {"loss_w_edges": 2.0},
-    "edge_hidden_256": {"edge_hidden": 256},
-    "decoder_dropout_0.3": {"decoder_dropout": 0.3},
+    "empty_weight_0.5": {"empty_weight": 0.5},
+    "empty_weight_1.0": {"empty_weight": 1.0},   # sem rebaixar o EMPTY
 }
 
 
