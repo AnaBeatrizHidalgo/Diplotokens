@@ -1,3 +1,6 @@
 teste de sanidade:
 
 python -m diplo_graph03.modeling.seq2matrix.train --config configs/seq2matrix_base.yaml --overfit 16
+
+
+python -c "..."  # depois: compare(config.MODELS_DIR/'seq2matrix', base='ft_base')

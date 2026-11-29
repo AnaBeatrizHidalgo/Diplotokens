@@ -11,7 +11,7 @@ seed: 13
 
 # encoder
 encoder_name: microsoft/BiomedNLP-BiomedBERT-base-uncased-abstract-fulltext
-freeze_encoder: true
+freeze_encoder: false
 lr_encoder: 2.0e-5
 
 # decoder
