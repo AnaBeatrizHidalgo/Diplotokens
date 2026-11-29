@@ -260,4 +260,10 @@ A aplicação permite que o usuário submeta um novo caso clínico em formato te
 
 ## Referências Bibliográficas
 
-[Inserir referências bibliográficas dos artigos, datasets, modelos, ferramentas e demais materiais utilizados no projeto.]
+CARION, Nicolas et al. *End-to-End Object Detection with Transformers*. 2020. Disponível em: https://arxiv.org/abs/2005.12872. Acesso em: 30 nov. 2026.
+
+MELNYK, Igor; DOGNIN, Pierre; DAS, Payel. *Knowledge Graph Generation From Text*. 2022. Disponível em: https://arxiv.org/abs/2211.10511. Acesso em: 30 nov. 2026.
+
+SIMONOVSKY, Martin; KOMODAKIS, Nikos. *GraphVAE: Towards Generation of Small Graphs Using Variational Autoencoders*. 2018. Disponível em: https://arxiv.org/abs/1802.03480. Acesso em: 30 nov. 2026.
+
+DE CAO, Nicola; KIPF, Thomas. *MolGAN: An implicit generative model for small molecular graphs*. 2018. Disponível em: https://arxiv.org/abs/1805.11973. Acesso em: 30 nov. 2026.
