@@ -58,25 +58,35 @@ Link do Canva : https://www.canva.com/design/DAHcEbrZCFc/jYxZHP8PvEmhrqP0Rs-OQg/
 ### Arquitetura Seq2tags:
 ![Arquitetura do projeto](docs/fluxo_seq2tags.png)
 
+#### 0. Representação do texto com embeddings
+
+A principal adaptação da Seq2Tags em relação ao Projeto 2 foi a utilização de embeddings contextuais para representar o texto clínico. Em vez de construir a entrada dos classificadores a partir apenas de características lexicais, como forma das palavras, n-gramas e regras de correspondência, a arquitetura utiliza o PubMedBERT para produzir uma representação vetorial para cada subtoken do relato.
+
+Esses embeddings capturam informações do contexto em que cada termo aparece e permitem que o mesmo modelo seja usado para representar entidades no classificador de nós e pares de entidades no classificador de arestas. O texto é processado pelo modelo `microsoft/BiomedNLP-BiomedBERT-base-uncased-abstract-fulltext`, pré-treinado em literatura biomédica e clínica. Para textos mais longos, o processo é realizado por janelas com sobreposição, preservando os limites em caracteres dos casos.
+
+A partir dessa representação, os embeddings tornam-se os dados de entrada dos classificadores treinados no Projeto 3. Dessa forma, a Seq2Tags mantém a divisão em duas etapas — extração dos nós e classificação das arestas —, mas substitui parte das regras manuais e das features diretamente definidas pela equipe por representações aprendidas por um modelo de linguagem.
+
 #### 1. Classificador de nós
-A abordagem Seq2Tags mantém a estrutura em duas etapas do Projeto 2: primeiro o modelo identifica as entidades do texto; em seguida, classifica as relações entre elas. O que muda no Projeto 3 é a forma de representar o texto e obter os rótulos de treino.
 
-No Projeto 2, os nós eram inicialmente obtidos por meio de rotulação fraca. Um dicionário baseado em termos MeSH era utilizado para localizar candidatos no texto e atribuir rótulos aproximados, e um classificador era treinado sobre essas referências geradas automaticamente. Essa abordagem podia acelerar a anotação, mas introduzia ruído relacionado à ambiguidade dos termos, às correspondências parciais e às regras usadas na geração dos rótulos.
+A abordagem Seq2Tags mantém a estrutura em duas etapas da arquitetura do Projeto 2: primeiro o modelo identifica e classifica as entidades do texto; em seguida, classifica as relações entre elas. O que muda no Projeto 3 é a origem dos dados de treino e a representação utilizada para os textos.
 
-No Projeto 3, passamos a utilizar diretamente as anotações presentes no MACCROBAT. Os arquivos `.ann` já fornecem menções clínicas com seus limites no texto, permitindo que os rótulos sejam obtidos de forma supervisionada. Além disso, o MACCROBAT é convertido para o esquema compartilhado do projeto, em que as classes originais são agrupadas em oito tipos de nó:
+No Projeto 2, o classificador de nós poderia ser treinado com rotulação fraca. Um dicionário baseado em termos MeSH era utilizado para encontrar candidatos no texto e atribuir rótulos aproximados, de modo que um classificador aprendesse a partir dessas referências geradas automaticamente. Essa estratégia podia acelerar a anotação, mas podia introduzir ruído devido às correspondências parciais, às ambiguidades entre termos e às regras utilizadas na geração dos rótulos.
 
-- `PATIENT`
+No Projeto 3, essa etapa de supervisão fraca deixou de ser necessária para o classificador de nós. O dataset MACCROBAT já possui anotações manuais de entidades nos arquivos `.ann`, incluindo o texto da menção e seus limites no caso clínico. Assim, as tags utilizadas no treino são obtidas diretamente das entidades anotadas, sem depender da geração aproximada de rótulos por um dicionário.
+
+As classes originais do MACCROBAT são convertidas para o esquema compartilhado do projeto, no qual as entidades previstas pelo classificador são agrupadas em sete tipos:
+
 - `DISEASE`
-- `SYMPTOM` 
+- `SYMPTOM`
 - `DRUG`
-- `EXAM` 
-- `ANATOMY` 
+- `EXAM`
+- `ANATOMY`
 - `EFFECT`
 - `RESULT`
 
-Assim, a principal mudança foi a substituição da geração de rótulos fracos por uma referência anotada diretamente. Isso elimina uma etapa intermediária do pipeline anterior e permite treinar o classificador a partir das menções presentes no corpus. Por esse motivo, a estratégia baseada em MeSH deixou de ser necessária para os nós.
+O nó `PATIENT` também faz parte do modelo lógico, mas não é previsto como um trecho do texto pelo classificador Seq2Tags. O paciente é tratado separadamente na construção do grafo e recebe as relações correspondentes a sua menção ou presença no caso.
 
-Para representar o texto, utilizamos o PubMedBERT. Cada subtoken recebe um embedding contextualizado, que é utilizado para produzir uma tag BIO:
+Os embeddings produzidos pelo PubMedBERT são utilizados como entrada do classificador de nós. Cada subtoken recebe um vetor contextualizado e é associado a uma tag BIO:
 
 - `B-TIPO` indica o início da entidade;
 - `I-TIPO` indica sua continuação;
@@ -93,9 +103,9 @@ No Projeto 2, o classificador de arestas recebia pares candidatos formados pelas
 
 Na Seq2Tags, essa etapa foi adaptada para operar sobre embeddings fornecidos pelo PubMedBERT. Para cada entidade do par, é calculada a média dos embeddings dos subtokens que compõem seu trecho no texto. Cada exemplo de aresta é representado pela concatenação:
 
-[
-[v_a;\ v_b;\ |v_a-v_b|;\ d]
-]
+```text
+[v_a; v_b; |v_a-v_b|; d]
+```
 
 onde (v_a) e (v_b) são os vetores das entidades e (d) é uma medida normalizada da distância entre elas no texto.
 
@@ -118,9 +128,9 @@ Uma adaptação importante foi a introdução da máscara de esquema. Sem essa r
 
 A máscara recebe os tipos da origem e do destino e consulta as relações permitidas pelo esquema:
 
-´´´
+```py
 allowed_edge_types(src_type, dst_type)
-´´´
+```
 
 Em seguida, inclui NO_EDGE como opção e mantém apenas as classes permitidas durante a escolha da probabilidade máxima:
 
