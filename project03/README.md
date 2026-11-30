@@ -265,6 +265,9 @@ O processo de fine-tuning foi conduzido utilizando a plataforma open-source [Uns
 
 ## Resultados
 
+### Seq2seq
+Conforme apresentado durante a apresentação, essa abordagem não foi capaz de apresentar resultados relevantes dado o poder computacional disponível.
+
 [Apresentar os principais resultados obtidos no projeto, incluindo os resultados dos experimentos com as três arquiteturas, as métricas de avaliação, os resultados da aplicação e as principais observações.]
 
 <!-- Inserir gráficos, tabelas e imagens dos resultados -->
@@ -277,7 +280,7 @@ O processo de fine-tuning foi conduzido utilizando a plataforma open-source [Uns
 
 ## Como Modelos de Linguagem foram Usados
 
-[Descrever como modelos de linguagem ou ferramentas de IA generativa foram utilizados no desenvolvimento do projeto, incluindo os usos relacionados à programação, experimentação, análise, documentação e demais atividades, conforme aplicável.]
+O principal modelo de linguagem usado foi o Claude (Sonnet 5.5), junto com o Gemini. Este foi usado IA como ajuda para códigos mais manuais e que não dizem respeito à disciplina de NLP.
 
 ---
 
