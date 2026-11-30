@@ -60,6 +60,7 @@ Link do Canva : https://www.canva.com/design/DAHcEbrZCFc/jYxZHP8PvEmhrqP0Rs-OQg/
 ![Arquitetura do projeto](docs/arquitetura_projeto3.png)
 
 ### Arquitetura Seq2seq:
+![Arquitetura do projeto](docs/Arquitetura-Seq2seq.jpg)
 
 ### Arquitetura Seq2Matrix:
 
