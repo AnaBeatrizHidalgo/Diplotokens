@@ -171,13 +171,9 @@ flowchart TD
 
 ## Modelo Lógico
 
-O modelo lógico do grafo de conhecimento clínico define os tipos de entidades e relações utilizados na representação dos casos. Essa estrutura estabelece o esquema comum utilizado pelas arquiteturas de extração e pela aplicação.
+![Modelo lógico de grafos](docs/modelo-logico.png)
 
-[Inserir imagem do modelo lógico.]
-
-![Modelo lógico de grafos](docs/modelo_grafo.png)
-
-[Descrever os tipos de nós, tipos de arestas, triplas permitidas, regras estruturais e eventuais modificações em relação aos projetos anteriores.]
+Mantivemos a mesmo modelo lógico em relação aos projetos anteriores, mas como usamos o dataset do Maccrobat, fizemos um script para fazer a conversão dos dados anotados para o nosso mode.
 
 ---
 
