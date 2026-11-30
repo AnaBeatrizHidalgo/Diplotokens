@@ -56,7 +56,105 @@ Link do Canva : https://www.canva.com/design/DAHcEbrZCFc/jYxZHP8PvEmhrqP0Rs-OQg/
 
 
 ### Arquitetura Seq2tags:
-![Arquitetura do projeto](docs/arquitetura_projeto3.png)
+![Arquitetura do projeto](docs/fluxo_seq2tags.png)
+
+#### 1. Classificador de nós
+A abordagem Seq2Tags mantém a estrutura em duas etapas do Projeto 2: primeiro o modelo identifica as entidades do texto; em seguida, classifica as relações entre elas. O que muda no Projeto 3 é a forma de representar o texto e obter os rótulos de treino.
+
+No Projeto 2, os nós eram inicialmente obtidos por meio de rotulação fraca. Um dicionário baseado em termos MeSH era utilizado para localizar candidatos no texto e atribuir rótulos aproximados, e um classificador era treinado sobre essas referências geradas automaticamente. Essa abordagem podia acelerar a anotação, mas introduzia ruído relacionado à ambiguidade dos termos, às correspondências parciais e às regras usadas na geração dos rótulos.
+
+No Projeto 3, passamos a utilizar diretamente as anotações presentes no MACCROBAT. Os arquivos `.ann` já fornecem menções clínicas com seus limites no texto, permitindo que os rótulos sejam obtidos de forma supervisionada. Além disso, o MACCROBAT é convertido para o esquema compartilhado do projeto, em que as classes originais são agrupadas em oito tipos de nó:
+
+- `PATIENT`
+- `DISEASE`
+- `SYMPTOM` 
+- `DRUG`
+- `EXAM` 
+- `ANATOMY` 
+- `EFFECT`
+- `RESULT`
+
+Assim, a principal mudança foi a substituição da geração de rótulos fracos por uma referência anotada diretamente. Isso elimina uma etapa intermediária do pipeline anterior e permite treinar o classificador a partir das menções presentes no corpus. Por esse motivo, a estratégia baseada em MeSH deixou de ser necessária para os nós.
+
+Para representar o texto, utilizamos o PubMedBERT. Cada subtoken recebe um embedding contextualizado, que é utilizado para produzir uma tag BIO:
+
+- `B-TIPO` indica o início da entidade;
+- `I-TIPO` indica sua continuação;
+- `O` indica que o subtoken não pertence a uma entidade.
+
+Depois da classificação, as tags são corrigidas para evitar sequências BIO inválidas e convertidas em entidades por meio dos limites em caracteres do texto. Cada entidade passa a conter seu tipo, texto e posição no caso clínico.
+
+O classificador utilizado foi uma Regressão Logística Multinomial aplicada aos embeddings densos do PubMedBERT. Foi necessário aplicar `StandardScaler` aos vetores antes do treino, além de utilizar pesos balanceados por classe para compensar o grande número de subtokens rotulados como `O`.
+
+Dessa forma, a Seq2Tags continua seguindo uma abordagem baseada em etapas, mas substitui features lexicais e rotuladores fracos por embeddings contextuais pré-treinados em texto biomédico e por uma referência anotada diretamente.
+
+#### 2. Classificador de arestas
+No Projeto 2, o classificador de arestas recebia pares candidatos formados pelas entidades extraídas e utilizava uma combinação de tipos, distância, ordem das entidades, n-gramas, contexto textual e PMI. Além disso, o conjunto de treino era produzido por rotulação fraca, com as relações não existentes recebendo o rótulo NONE.
+
+Na Seq2Tags, essa etapa foi adaptada para operar sobre embeddings fornecidos pelo PubMedBERT. Para cada entidade do par, é calculada a média dos embeddings dos subtokens que compõem seu trecho no texto. Cada exemplo de aresta é representado pela concatenação:
+
+[
+[v_a;\ v_b;\ |v_a-v_b|;\ d]
+]
+
+onde (v_a) e (v_b) são os vetores das entidades e (d) é uma medida normalizada da distância entre elas no texto.
+
+Os pares positivos são obtidos diretamente das relações anotadas no MACCROBAT. Os pares negativos correspondem a pares de entidades próximas no texto que não possuem uma relação no gabarito. No conjunto de treino, foi possível limitar a quantidade de pares negativos para reduzir o forte desbalanceamento entre arestas reais e pares sem relação.
+
+O classificador de arestas também utiliza Regressão Logística com normalização e pesos balanceados. A saída é um dos dez tipos de relação definidos no modelo lógico ou NO_EDGE:
+
+- `FAMILY_HISTORY`
+- `PERSONAL_HISTORY`
+- `DIAGNOSED_WITH`
+- `HAS_SYMPTOM`
+- `TAKES`
+- `UNDERGOES`
+- `OCCURS_IN`
+- `AFFECTS`
+- `REVEALS`
+- `HAS_EFFECT`
+
+Uma adaptação importante foi a introdução da máscara de esquema. Sem essa restrição, o modelo poderia atribuir a um par uma relação incompatível com os tipos das entidades. Por exemplo, uma aresta UNDERGOES poderia ser prevista entre tipos diferentes de `PATIENT -> EXAM`, mesmo quando não existe essa assinatura no modelo lógico.
+
+A máscara recebe os tipos da origem e do destino e consulta as relações permitidas pelo esquema:
+
+´´´
+allowed_edge_types(src_type, dst_type)
+´´´
+
+Em seguida, inclui NO_EDGE como opção e mantém apenas as classes permitidas durante a escolha da probabilidade máxima:
+
+```py
+allowed = allowed_edge_types(src_type, dst_type) + NO_EDGE
+best = argmax(proba[c] para c in allowed)
+```
+
+Assim, a máscara não altera o processo de inferência de probabilidades, mas impede que o classificador produza combinações estruturalmente inválidas. Ela também garante coerência entre o classificador de arestas e a representação final como GraphEdge.
+
+Na implementação atual, as arestas são treinadas e avaliadas utilizando as entidades ouro do MACCROBAT. O encadeamento completo entre entidades previstas pelo classificador de nós e arestas previstas ainda constitui uma etapa a ser integrada no pipeline ponta a ponta.
+
+#### 3. Resultados gerais e possíveis melhorias
+A avaliação foi realizada em 30 casos de teste separados dos casos utilizados no treinamento e na validação. Para os nós, a correspondência exige igualdade simultânea de tipo e limites exatos da entidade.
+
+O classificador obteve:
+
+- F1 micro de nós: *44,6%* 
+- Recall micro de nós: *64,9%*
+- Precisão micro de nós: *33,9%*
+
+Os resultados por classe mostram maior estabilidade em tipos frequentes e menos ambíguos, como PATIENT, F1 de 95,1%, e DRUG, F1 de 63,1%. Por outro lado, o modelo produz um número excessivo de entidades: foram previstas 4230 nós, contra 2214 nós no gabarito. Isso indica que o recall é relativamente bom, mas muitos falsos positivos são introduzidos.
+
+Nesse conjunto de teste não existem entidades ouro da classe EFFECT, e o modelo ainda prediz sete menções dessa classe. Isso reforça a necessidade de avaliar tanto o conjunto completo quanto a cobertura real de cada classe.
+
+Para as arestas positivas, o modelo obteve:
+
+- F1 micro: *78,6%*
+- Recall micro: *90,6%*
+- Precisão micro: *69,5%*
+
+Os melhores resultados foram observados em TAKES, F1 de 100%, UNDERGOES, 99,6% —, HAS_SYMPTOM, 97,8%, e DIAGNOSED_WITH, 94,7%. As relações com menos exemplos ou maior ambiguidade, como PERSONAL_HISTORY, AFFECTS e OCCURS_IN, apresentaram desempenho inferior. PERSONAL_HISTORY, por exemplo, obteve F1 de apenas 40%, enquanto AFFECTS obteve 46,8%.
+
+O uso do MACCROBAT eliminou grande parte da dependência de supervisão fraca na classificação de nós. Ainda assim, os principais desafios permanecem no desbalanceamento das classes, na precisão dos limites das entidades e na propagação de erros entre as duas etapas do pipeline.
 
 ### Arquitetura Seq2seq:
 ![Arquitetura do projeto](docs/Arquitetura-Seq2seq.jpg)
