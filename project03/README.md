@@ -293,7 +293,9 @@ A aplicação gráfica desenvolvida tem como objetivo facilitar a utilização e
 
 ### 1. Busca e exploração de casos clínicos
 
-[Descrever o sistema de busca, os filtros disponíveis e a navegação pelos casos clínicos e seus grafos. A busca pode incluir doenças, sintomas, exames, estruturas anatômicas, medicamentos e outros elementos representados no grafo.]
+O Diplografo permite explorar os casos carregados a partir das entidades que eles contêm. Na aba de frequência, é possível buscar por nome ou tipo de entidade (doença, sintoma, medicamento, exame etc.), com normalização opcional de acentos e maiúsculas, e combinar a busca com filtros por tipo, número mínimo de aparições e arquivos ativos. Ao selecionar uma entidade, um painel lateral mostra as grafias agrupadas, as relações de entrada e saída e em quais casos ela aparece, permitindo navegar de uma entidade para suas vizinhas.
+
+Cada caso é representado como um grafo, e a aba de visualização o exibe de forma interativa, com zoom, arrastar nós, destaque de vizinhos e busca de nós dentro do grafo. É possível ver um caso isolado (grafo específico) ou a união de vários (grafo global), com a opção de exibir ou ocultar cada caso, além de dois layouts: orgânico e organizado por ontologia clínica. Uma tabela de relações complementa a exploração, listando as triplas únicas (origem, relação, destino) com filtro por tipo de relação.
 
 <!-- Inserir capturas de tela -->
 
@@ -301,7 +303,9 @@ A aplicação gráfica desenvolvida tem como objetivo facilitar a utilização e
 
 ### 2. Visualização de estatísticas
 
-[Descrever os indicadores, gráficos e estatísticas disponibilizados pela aplicação para explorar os casos e o grafo de conhecimento.]
+A tela principal apresenta um resumo quantitativo com o número de entidades únicas, o total de ocorrências, os arquivos ativos e a entidade mais frequente. Um gráfico de barras exibe as dez entidades de maior destaque, e o usuário pode alternar a métrica entre ocorrências totais, número de casos distintos em que a entidade aparece e número de conexões no grafo. Uma tabela ordenável detalha esses mesmos indicadores para todas as entidades.
+
+Como todas as estatísticas consideram apenas os arquivos marcados como ativos, é simples recortar a análise por grupo de casos, por exemplo comparando apenas os de uma especialidade. Os resultados da tabela de frequência podem ser exportados em CSV ou JSON, e as relações, em CSV, para análise em outras ferramentas.
 
 <!-- Inserir capturas de tela -->
 
@@ -309,8 +313,9 @@ A aplicação gráfica desenvolvida tem como objetivo facilitar a utilização e
 
 ### 3. Inserção de novos casos clínicos
 
-A aplicação permite que o usuário submeta um novo caso clínico em formato textual. O texto é processado pelo modelo de extração selecionado, que gera uma representação estruturada em grafo, posteriormente armazenada no banco de dados.
+Um conceito futuro seria a aplicação permitir que o usuário submeta um novo caso clínico em formato textual. O texto seria processado pelo modelo de extração selecionado, que geraria uma representação estruturada em grafo, posteriormente armazenada no banco de dados.
 
+Atualmente a aplicação permite apenas a submição de casos já processados no formato JSON, o novo caso inserido entra nas estatísticas gerais, junto dos demais grafos, no grafo global e tem seu grafo próprio montado. A aplicação não armazena os grafos de forma persistente, se ela for fechada, os grafos deverão ser submetidos novamente, também existem 3 grafos pré carregados que se o usuário pode optar por utilizá-los para testar as funcionalidades da ferramenta.
 [Descrever o fluxo de submissão, o processamento do texto, a integração com o modelo, a geração do grafo e seu armazenamento.]
 
 <!-- Inserir capturas de tela -->
@@ -319,7 +324,9 @@ A aplicação permite que o usuário submeta um novo caso clínico em formato te
 
 ### 4. Comparação e busca de casos semelhantes
 
-[Descrever as funcionalidades de comparação de casos clínicos, os métodos de busca de casos semelhantes, os critérios utilizados e as formas de apresentação das comparações.]
+A comparação é feita no grafo global, entidades compartilhadas entre casos conectam seus subgrafos, e a tabela de frequência indica em quantos casos cada entidade aparece e em quais. Isso já permite identificar, por exemplo, quais condições e medicamentos são comuns a vários pacientes.
+
+A estrutura de dados atual favorece o cálculo de similaridade entre casos a partir dos conjuntos de entidades e triplas, além de uma visão lado a lado de dois casos. Uma limitação a considerar é que sinônimos clínicos (como "HAS" e "Hipertensão Arterial Sistêmica") só seriam reconhecidos como equivalentes com o uso de terminologias padronizadas.
 
 <!-- Inserir capturas de tela -->
 
@@ -327,9 +334,12 @@ A aplicação permite que o usuário submeta um novo caso clínico em formato te
 
 ### 5. Arquitetura da aplicação
 
-[Descrever a arquitetura da aplicação, os componentes de frontend e backend, a integração com os modelos de extração, o banco de dados e os fluxos de comunicação.]
+O Diplografo é uma aplicação web de página única, executada inteiramente no navegador, construída com React, TypeScript, Vite e Tailwind CSS. Não há backend: o código se organiza em tipos de dados, uma camada de domínio com a ontologia médica (tipos de nós e de relações), um módulo de leitura e agregação dos JSONs e os componentes de interface. O estado global fica no componente principal, e as visões derivadas (tabelas, estatísticas e grafos) são recalculadas a partir dos arquivos carregados.
 
----
+Os componentes de visualização, incluindo o gráfico de barras e o grafo interativo com layout de força, são implementados diretamente em SVG, sem bibliotecas externas de gráficos ou grafos. Isso mantém a aplicação leve, mas o desempenho tende a cair em grafos com muitos nós. A navegação entre as telas é controlada por estado, sem roteador, e a ausência de persistência faz com que a sessão seja volátil.
+
+Observação: a ferramenta foi feita com auxílio da LLM Gemini, através do Google AI Studio, com instruções personalizadas para nosso modelo de grafo e funcionalidades que gostaríamos de implementar.
+
 
 ## Ferramentas
 
