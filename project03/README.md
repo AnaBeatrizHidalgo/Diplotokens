@@ -40,7 +40,7 @@ Este projeto segue a estrutura de organização proposta pelo Cookiecutter Data 
 
 ## Slides
 
-[Inserir link para os slides da apresentação.]
+Link do Canva : https://www.canva.com/design/DAHcEbrZCFc/jYxZHP8PvEmhrqP0Rs-OQg/edit
 
 ---
 
