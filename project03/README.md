@@ -58,6 +58,8 @@ Link do Canva : https://www.canva.com/design/DAHcEbrZCFc/jYxZHP8PvEmhrqP0Rs-OQg/
 ### Arquitetura Seq2tags:
 ![Arquitetura do projeto](docs/fluxo_seq2tags.png)
 
+Pipiline executavel do modelo: notebooks/seq2tags_pipeline.ipynb
+
 #### 0. Representação do texto com embeddings
 
 A principal adaptação da Seq2Tags em relação ao Projeto 2 foi a utilização de embeddings contextuais para representar o texto clínico. Em vez de construir a entrada dos classificadores a partir apenas de características lexicais, como forma das palavras, n-gramas e regras de correspondência, a arquitetura utiliza o PubMedBERT para produzir uma representação vetorial para cada subtoken do relato.
@@ -257,6 +259,8 @@ Diferentemente da Seq2Tags, que separa a classificação de nós e arestas em do
 
 Mantivemos a mesmo modelo lógico em relação aos projetos anteriores, mas como usamos o dataset do Maccrobat, fizemos um script para fazer a conversão dos dados anotados para o nosso mode.
 
+Anteriormente, realizamos um teste utilizando o modelo lógico do MACCROBAT. Ao testar o Seq2Tags, o modelo mais leve, na etapa de classificação de nós, notamos que as classes estavam excessivamente fragmentadas, dificultando a obtenção de exemplos suficientes para o treinamento. Por esse motivo, optamos por manter o modelo lógico elaborado pela equipe e realizar o mapeamento das entidades do MACCROBAT para esse modelo.
+
 ---
 
 ## Análises que podem ser realizadas
@@ -264,8 +268,6 @@ Mantivemos a mesmo modelo lógico em relação aos projetos anteriores, mas como
 A partir das arquiteturas desenvolvidas e dos grafos extraídos, podem ser realizadas diferentes análises, tanto para comparar o desempenho dos modelos quanto para explorar o conhecimento clínico estruturado.
 
 ### 1. Comparação entre arquiteturas de extração
-
-[Descrever as comparações entre Seq2Tags, Seq2Seq e Seq2Matrix, considerando as métricas de avaliação, desempenho por classe, limitações e diferenças observadas.]
 
 <!-- Inserir gráficos comparativos -->
 
@@ -275,9 +277,27 @@ A partir das arquiteturas desenvolvidas e dos grafos extraídos, podem ser reali
 
 ![Comparação por tipo de aresta](reports/figures/comparison_edges.png)
 
+De forma geral, o Seq2Matrix obteve melhor desempenho na identificação dos nós, com F1 micro de **68,9%**, contra **44,6%** no Seq2Tags. O modelo Seq2Matrix também apresentou melhor precisão e recall por esse critério. Por tipo de nó, a vantagem do Seq2Matrix foi observada em todas as classes presentes no teste, com destaque para RESULT (**73,2%**, contra **43,3%**), DRUG (**80,2%**, contra **63,1%**) e SYMPTOM (**68,7%**, contra **39,5%**). O Seq2Tags tende a superidentificar entidades: foram previstos 4199 nós sem contar PATIENT, contra 2424 pelo Seq2Matrix, apesar de o número de nós ouro ser semelhante. Essa diferença indica maior recall em algumas classes no Seq2Tags, mas também uma quantidade maior de falsos positivos.
+
+No conjunto positivo de arestas, o Seq2Tags obteve F1 micro de **78,6%**, superior aos **58,9%** do Seq2Matrix. O Seq2Tags apresentou bons resultados em relações frequentes e bem definidas pelo esquema, como TAKES (**100,0%**), UNDERGOES (**99,6%**), HAS_SYMPTOM (**97,8%**) e DIAGNOSED_WITH (**94,7%**). O Seq2Matrix obteve seu melhor desempenho em TAKES (**81,9%**) e UNDERGOES (**67,1%**), mas teve queda relevante em relações semânticas menos frequentes.
+
+Ao separar as relações, o desempenho nas arestas semânticas foi próximo: F1 de **45,6%** no Seq2Tags e **45,9%** no Seq2Matrix. Nas arestas do paciente, o Seq2Tags obteve F1 de **98,0%**, contra **66,7%** no Seq2Matrix. Os melhores exemplos do Seq2Matrix foram as relações HAS_SYMPTOM, TAKES e UNDERGOES, enquanto a maior dificuldade compartilhada pelas duas arquiteturas foi a extração correta das relações menos frequentes, como AFFECTS, OCCURS_IN e PERSONAL_HISTORY.
+
+Esses resultados devem ser interpretados com uma ressalva metodológica. No Seq2Tags, as arestas foram avaliadas a partir dos nós ouro do MACCROBAT, enquanto o Seq2Matrix foi avaliado ponta a ponta a partir do texto. Dessa forma, o desempenho mais alto do Seq2Tags nas arestas não representa necessariamente um pipeline completo mais preciso, pois não considera erros na etapa anterior de identificação dos nós. Uma comparação conclusiva exigirá que as três arquiteturas sejam executadas sobre os mesmos casos e avaliadas com o mesmo processo de reconstrução e comparação dos grafos.
+
 ### 2. Análise qualitativa dos grafos extraídos
 
-[Apresentar exemplos de grafos gerados pelas diferentes arquiteturas a partir de casos clínicos, discutindo acertos, erros, omissões, relações incorretas e diferenças entre as representações.]
+#### 2.1 Seq2Tags
+
+Como exemplo qualitativo, foi utilizado o documento `24781756` do conjunto de validação. Nesse caso, o grafo previsto contém **94 nós** e **76 arestas**. Todos os nós utilizados nessa reconstrução são nós ouro do MACCROBAT, pois o pipeline atual ainda não encadeia automaticamente a saída prevista pelo classificador de nós com o classificador de arestas. Por esse motivo, a análise a seguir avalia principalmente o comportamento da classificação das arestas e a coerência estrutural da máscara de esquema.
+
+O modelo acertou relações frequentes e explicitamente representadas no texto, como `Apgar -> REVEALS -> 9`, `Metabolic work up -> REVEALS -> normal`, `male -> UNDERGOES -> US`, `male -> HAS_SYMPTOM -> cardiomegaly` e `hemorrhage -> OCCURS_IN -> occipital region`. Essas predições mostram que o classificador conseguiu recuperar associações próximas, com tipos compatíveis com o esquema. Na maioria delas, o tipo de aresta também mantém a assinatura correta entre origem e destino.
+
+A comparação com o grafo ouro permite observar falsos positivos. Por exemplo, o modelo passou a prever `Apgar -> REVEALS -> 32 cm`, `head circumference -> REVEALS -> 9`, `tricuspid regurge -> OCCURS_IN -> cortical` e `cardiomegaly -> OCCURS_IN -> Chest | chest`. Algumas dessas relações ligam entidades realmente presentes no texto, mas fazem associações incorretas ou incluem valores que não devem estar relacionados à menção considerada.
+
+Também existem omissões relevantes: o grafo ouro contém arestas como `male -> UNDERGOES -> Pathology`, `male -> UNDERGOES -> Hearing test`, `male -> DIAGNOSED_WITH -> shunt malfunctioning`, `male -> DIAGNOSED_WITH -> blindness` e `ultrasound -> REVEALS -> normal`, que não aparecem na previsão. Há ainda casos em que uma entidade participa de uma relação correta, mas com associação incompleta, como `ammonia -> REVEALS -> 277 μm` no ouro e `ammonia -> REVEALS -> elevated` na previsão.
+
+Apesar desses erros, o grafo previsto apresentou validação estrutural coerente: não foram encontrados problemas no esquema e todas as 76 arestas respeitaram a combinação de tipos permitida pelo modelo lógico. Esse resultado confirma o efeito da máscara de esquema: ela impede arestas inválidas, mas não elimina falsos positivos ou omissões entre pares estruturalmente válidos.
 
 <!-- Inserir exemplos de grafos -->
 
