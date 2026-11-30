@@ -251,7 +251,15 @@ A aplicação permite que o usuário submeta um novo caso clínico em formato te
 
 ## Ferramentas
 
-[Descrever as principais ferramentas, bibliotecas, frameworks, modelos de linguagem, tecnologias de desenvolvimento, banco de dados e ferramentas de visualização utilizados no projeto.]
+### Seq2seq
+
+Foi utilizado o dataset **MACCROBAT** para realizar o fine-tuning dos seguintes modelos de linguagem:
+
+* `Qwen3VL-2B-Instruct-unsloth-bnb-4bit`
+* `Qwen2.5-1.5B-Instruct-unsloth-bnb-4bit`
+* `Llama-3.2-1B-Instruct-unsloth-bnb-4bit`
+
+O processo de fine-tuning foi conduzido utilizando a plataforma open-source [Unsloth](https://unsloth.ai/).
 
 ---
 
