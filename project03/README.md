@@ -56,7 +56,12 @@ Link do Canva : https://www.canva.com/design/DAHcEbrZCFc/jYxZHP8PvEmhrqP0Rs-OQg/
 
 [Inserir imagem da arquitetura geral do projeto, mostrando o fluxo desde o texto clínico até a geração, armazenamento e exploração do grafo.]
 
+### Arquitetura Seq2tags:
 ![Arquitetura do projeto](docs/arquitetura_projeto3.png)
+
+### Arquitetura Seq2seq:
+
+### Arquitetura Seq2Matrix:
 
 ### 0. Pré-processamento
 
