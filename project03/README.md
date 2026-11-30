@@ -54,13 +54,51 @@ Link do Canva : https://www.canva.com/design/DAHcEbrZCFc/jYxZHP8PvEmhrqP0Rs-OQg/
 
 ### Arquitetura do Projeto
 
-[Inserir imagem da arquitetura geral do projeto, mostrando o fluxo desde o texto clínico até a geração, armazenamento e exploração do grafo.]
 
 ### Arquitetura Seq2tags:
 ![Arquitetura do projeto](docs/arquitetura_projeto3.png)
 
 ### Arquitetura Seq2seq:
 ![Arquitetura do projeto](docs/Arquitetura-Seq2seq.jpg)
+
+
+### Seq2Seq — Geração de grafos como sequência
+
+A abordagem Seq2Seq (*Sequence-to-Sequence*) formula a extração de grafos de conhecimento clínico como uma tarefa unificada de geração autoregressiva de texto estruturado. Diferentemente de arquiteturas em múltiplos estágios (que separam o reconhecimento de entidades da classificação de relações), um Modelo de Linguagem Grande (LLM) é ajustado via *Supervised Fine-Tuning* (SFT) para mapear diretamente o relato clínico bruto em uma sequência JSON válida contendo todos os nós e arestas do grafo.
+
+#### Modelos Utilizados e Plataforma de Treinamento
+
+Para viabilizar o treinamento e a inferência sob restrições de hardware local (GPU com 4 GB de VRAM), foram selecionados três modelos de linguagem compactos e pré-quantizados em 4 bits, ajustados por meio da plataforma open-source [Unsloth](https://unsloth.ai/):
+
+* `Qwen3VL-2B-Instruct-unsloth-bnb-4bit`
+* `Qwen2.5-1.5B-Instruct-unsloth-bnb-4bit`
+* `Llama-3.2-1B-Instruct-unsloth-bnb-4bit`
+
+#### Pré-processamento e Formato de Serialização do Grafo
+
+Os casos clínicos do dataset **MACCROBAT** (no formato `.txt`/`.ann`) são inicialmente convertidos para o esquema canônico do projeto (`schema.py`) e divididos em nível de documento via `splits.json` em **140 casos de treino (70%)**, **30 de validação (15%)** e **30 de teste (15%)**, evitando vazamento de dados entre conjuntos e garantindo avaliação justa em relação às demais abordagens do grupo.
+
+Cada grafo ouro é instanciado a partir das anotações convertidas (`Graph.from_brat()`) e serializado em um objeto JSON compacto (`Graph.to_dict()`), removendo-se o campo `doc_id` para evitar que o modelo alucine identificadores arbitrários ausentes no texto. A representação serializada contém exclusivamente duas chaves:
+
+* **`nodes`**: lista ordenada pela primeira ocorrência no texto, onde cada nó possui `type` (entre as 8 classes: `PATIENT`, `DISEASE`, `SYMPTOM`, `DRUG`, `EXAM`, `ANATOMY`, `EFFECT` e `RESULT`), `spans` (lista de pares `[início, fim]` em índices de caracteres, preservando menções descontínuas e fundidas) e `text`.
+
+
+* **`edges`**: lista de relações direcionadas contendo `type` (entre os 10 tipos de aresta definidos no esquema), `src` e `dst`, representados como índices inteiros baseados em zero que referenciam diretamente as posições da lista `nodes`.
+
+
+
+Para o treinamento supervisionado por instrução, cada caso é estruturado em uma tripla no formato Alpaca (`instruction`, `input`, `output`), combinando uma instrução fixa com as regras do esquema, o texto clínico integral como entrada e o JSON compactado (sem espaçamentos supérfluos para otimizar o orçamento de tokens) como saída alvo.
+
+#### Processo de Fine-Tuning (QLoRA)
+
+O ajuste fino é realizado com a técnica **QLoRA** (*Quantized Low-Rank Adaptation*), que mantém os pesos originais do modelo base congelados em precisão de 4 bits (preservando o conhecimento linguístico e biomédico pré-treinado) enquanto treina apenas matrizes adaptadoras de baixo posto (A e B) injetadas em todas as camadas lineares de atenção e *feedforward* (`all-linear`: `q_proj`, `k_proj`, `v_proj`, `o_proj`, `gate_proj`, `up_proj` e `down_proj`).
+
+As configurações principais adotadas incluem posto r = 16, fator de escala alpha = 16, *dropout* igual a `0.00` (habilitando as otimizações de kernel do Unsloth) e janela de contexto de `16384` tokens para comportar a instrução, o relato clínico e o grafo JSON completo. Durante o treinamento nos 140 casos, o desempenho é monitorado no conjunto de validação (`unsloth_val.json`) para controle de *overfitting* e seleção dos melhores hiperparâmetros.
+
+#### Geração e Reconstrução dos Grafos
+
+Na etapa de inferência sobre os 30 casos de teste inéditos, a ideia seria que o modelo ajustado recebe exatamente a mesma `instruction` utilizada no treinamento concatenada ao texto clínico de entrada, gerando assim a string JSON correspondente ao grafo.
+
 
 ### Arquitetura Seq2Matrix:
 
@@ -74,11 +112,7 @@ A abordagem Seq2Tags parte da arquitetura desenvolvida no Projeto 2, incorporand
 
 [Descrever o encoder utilizado, a arquitetura dos classificadores, as estratégias de treinamento, o processamento e os detalhes de implementação.]
 
-### 2. Seq2Seq — Geração de grafos como sequência
 
-A abordagem Seq2Seq trata a extração de grafos de conhecimento como uma tarefa de geração de sequências. Um modelo de linguagem é ajustado para transformar o texto clínico em uma representação textual estruturada do grafo, permitindo a reconstrução de seus nós e relações.
-
-[Descrever o modelo utilizado, o formato de serialização do grafo, o processo de fine-tuning, a geração e a reconstrução dos grafos.]
 
 ### 3. Seq2Matrix — Predição direta de grafos
 
