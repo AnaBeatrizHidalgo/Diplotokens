@@ -174,6 +174,16 @@ O uso do MACCROBAT eliminou grande parte da dependência de supervisão fraca na
 
 ### Seq2Seq — Geração de grafos como sequência
 
+#### Ferramentas
+
+Foi utilizado o dataset **MACCROBAT** para realizar o fine-tuning dos seguintes modelos de linguagem:
+
+* `Qwen3VL-2B-Instruct-unsloth-bnb-4bit`
+* `Qwen2.5-1.5B-Instruct-unsloth-bnb-4bit`
+* `Llama-3.2-1B-Instruct-unsloth-bnb-4bit`
+
+O processo de fine-tuning foi conduzido utilizando a plataforma open-source [Unsloth](https://unsloth.ai/).
+
 A abordagem Seq2Seq (*Sequence-to-Sequence*) formula a extração de grafos de conhecimento clínico como uma tarefa unificada de geração autoregressiva de texto estruturado. Diferentemente de arquiteturas em múltiplos estágios (que separam o reconhecimento de entidades da classificação de relações), um Modelo de Linguagem Grande (LLM) é ajustado via *Supervised Fine-Tuning* (SFT) para mapear diretamente o relato clínico bruto em uma sequência JSON válida contendo todos os nós e arestas do grafo.
 
 #### Modelos Utilizados e Plataforma de Treinamento
@@ -223,7 +233,6 @@ A abordagem Seq2Tags parte da arquitetura desenvolvida no Projeto 2, incorporand
 [Descrever o encoder utilizado, a arquitetura dos classificadores, as estratégias de treinamento, o processamento e os detalhes de implementação.]
 
 
-
 ### 3. Seq2Matrix — Predição direta de grafos
 
 Diferentemente da Seq2Tags, que separa a classificação de nós e arestas em dois classificadores, e da Seq2Seq, que gera o grafo token a token, a Seq2Matrix prevê o grafo **de uma só vez**: um conjunto de nós e uma matriz de arestas entre eles, produzidos por uma única rede treinada de ponta a ponta.
@@ -260,7 +269,10 @@ Anteriormente, realizamos um teste utilizando o modelo lógico do MACCROBAT. Ao 
 
 ---
 
-## Análises que podem ser realizadas
+## Resultados e Análises que podem ser realizadas
+
+### Seq2seq
+Conforme apresentado durante a apresentação, essa abordagem não foi capaz de apresentar resultados relevantes dado o poder computacional disponível. Ainda assim, percebemosq que devemos treinar um modelo para realizar essa tarefa com um número entre 15 e 20 épocas de treinamento devida à complexidade do problema. Além disso, é importante ressaltar que deve-se ter uma grande janela de contexto, visto que a junção de input + output dá um resultado com muitos tokens.
 
 A partir das arquiteturas desenvolvidas e dos grafos extraídos, podem ser realizadas diferentes análises, tanto para comparar o desempenho dos modelos quanto para explorar o conhecimento clínico estruturado.
 
@@ -339,24 +351,8 @@ Os componentes de visualização, incluindo o gráfico de barras e o grafo inter
 Observação: a ferramenta foi feita com auxílio da LLM Gemini, através do Google AI Studio, com instruções personalizadas para nosso modelo de grafo e funcionalidades que gostaríamos de implementar.
 
 
-## Ferramentas
-
-### Seq2seq
-
-Foi utilizado o dataset **MACCROBAT** para realizar o fine-tuning dos seguintes modelos de linguagem:
-
-* `Qwen3VL-2B-Instruct-unsloth-bnb-4bit`
-* `Qwen2.5-1.5B-Instruct-unsloth-bnb-4bit`
-* `Llama-3.2-1B-Instruct-unsloth-bnb-4bit`
-
-O processo de fine-tuning foi conduzido utilizando a plataforma open-source [Unsloth](https://unsloth.ai/).
-
 ---
 
-## Resultados
-
-### Seq2seq
-Conforme apresentado durante a apresentação, essa abordagem não foi capaz de apresentar resultados relevantes dado o poder computacional disponível. Ainda assim, percebemosq que devemos treinar um modelo para realizar essa tarefa com um número entre 15 e 20 épocas de treinamento devida à complexidade do problema. Além disso, é importante ressaltar que deve-se ter uma grande janela de contexto, visto que a junção de input + output dá um resultado com muitos tokens.
 
 ---
 
