@@ -374,12 +374,6 @@ O processo de fine-tuning foi conduzido utilizando a plataforma open-source [Uns
 ### Seq2seq
 Conforme apresentado durante a apresentação, essa abordagem não foi capaz de apresentar resultados relevantes dado o poder computacional disponível. Ainda assim, percebemosq que devemos treinar um modelo para realizar essa tarefa com um número entre 15 e 20 épocas de treinamento devida à complexidade do problema. Além disso, é importante ressaltar que deve-se ter uma grande janela de contexto, visto que a junção de input + output dá um resultado com muitos tokens.
 
-<!-- Inserir gráficos, tabelas e imagens dos resultados -->
-
-![Resumo dos resultados](reports/figures/results_summary.png)
-
-[Complementar com a discussão dos resultados, limitações observadas e principais aprendizados.]
-
 ---
 
 ## Como Modelos de Linguagem foram Usados
