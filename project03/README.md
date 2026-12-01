@@ -231,26 +231,15 @@ As configurações principais adotadas incluem posto r = 16, fator de escala alp
 Na etapa de inferência sobre os 30 casos de teste inéditos, a ideia seria que o modelo ajustado recebe exatamente a mesma `instruction` utilizada no treinamento concatenada ao texto clínico de entrada, gerando assim a string JSON correspondente ao grafo.
 
 
-### Arquitetura Seq2Matrix:
+### Seq2Matrix — Predição direta de grafos
 
-### 0. Pré-processamento
-
-[Descrever o processamento dos dados, divisão dos casos em conjuntos de treinamento, validação e teste, tokenização, segmentação em janelas e demais procedimentos compartilhados entre as arquiteturas.]
-
-### 1. Seq2Tags — Classificação de nós e arestas
-
-A abordagem Seq2Tags parte da arquitetura desenvolvida no Projeto 2, incorporando um encoder baseado em modelo de linguagem para obter representações contextualizadas dos textos clínicos. A extração é realizada em duas etapas: identificação e classificação dos nós, seguida da classificação das relações entre pares de nós.
-
-[Descrever o encoder utilizado, a arquitetura dos classificadores, as estratégias de treinamento, o processamento e os detalhes de implementação.]
-
-
-### 3. Seq2Matrix — Predição direta de grafos
+#### 1. Ideia
 
 Diferentemente da Seq2Tags, que separa a classificação de nós e arestas em dois classificadores, e da Seq2Seq, que gera o grafo token a token, a Seq2Matrix prevê o grafo **de uma só vez**: um conjunto de nós e uma matriz de arestas entre eles, produzidos por uma única rede treinada de ponta a ponta.
 
 **Inspiração.** A ideia de representar um grafo como matrizes de tamanho fixo vem de modelos generativos de grafos pequenos. O MolGAN (DE CAO; KIPF, 2018) gera moléculas diretamente como uma matriz de tipos de nó e um tensor de adjacência com o tipo de cada ligação (incluindo "sem ligação"), e o GraphVAE (SIMONOVSKY; KOMODAKIS, 2018) também decodifica um grafo de tamanho máximo pré-definido em um único passo. Aqui o contexto é diferente: o grafo não é gerado a partir de um vetor latente, mas **condicionado a um texto clínico**, e os nós precisam apontar para trechos do texto. Para isso, adotamos do DETR (CARION et al., 2020) o mecanismo de *queries* aprendidas, que "perguntam" ao texto quais entidades existem, e o pareamento húngaro com o gabarito, que dispensa qualquer ordem entre os nós. A Seq2Matrix contrasta com abordagens em duas etapas, como a de MELNYK; DOGNIN; DAS (2022), que gera os nós e só depois classifica as arestas.
 
-**Arquitetura.**
+#### 2. Arquitetura
 - O texto é dividido em janelas de uma linha, e um encoder BERT (PubMedBERT) gera a representação de cada token.
 - Um decoder com um número fixo de *queries* aprendidas (estilo DETR) atende aos tokens. Cada query representa um possível nó e prevê o seu tipo (os 7 tipos de nó ou `EMPTY`, "sem nó") e o início e o fim do trecho do texto a que ele se refere. O paciente ocupa um slot fixo.
 - Os estados dos slots alimentam um classificador de arestas sobre **todos os pares**, produzindo a matriz de adjacência do grafo, em que cada par recebe um dos 10 tipos de relação ou `NO_EDGE`.
@@ -270,7 +259,7 @@ Diferentemente da Seq2Tags, que separa a classificação de nós e arestas em do
 
 ---
 
-## Modelo Lógico
+## Modelo Lógico (grafo)
 
 ![Modelo lógico de grafos](docs/modelo-logico.png)
 
