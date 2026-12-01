@@ -249,7 +249,7 @@ Diferentemente da Seq2Tags, que separa a classificação de nós e arestas em do
 
 ### 4. Avaliação dos modelos
 
-[Descrever as métricas utilizadas, o protocolo de avaliação, as divisões de dados, os critérios de comparação, os experimentos realizados e os procedimentos para garantir uma comparação consistente entre as três arquiteturas.]
+Essa seção está descrita ao longo de "Análises que podem ser realizadas e pela Metodologia de cada abordagem.
 
 ---
 
@@ -301,9 +301,6 @@ Apesar desses erros, o grafo previsto apresentou validação estrutural coerente
 
 <!-- Inserir exemplos de grafos -->
 
-### 3. Exploração do grafo de conhecimento
-
-[Descrever as análises possíveis a partir do grafo de conhecimento, como distribuição de entidades, relações entre doenças e sintomas, exames associados, estruturas anatômicas, medicamentos e demais informações disponíveis.]
 
 ---
 
@@ -378,9 +375,7 @@ O processo de fine-tuning foi conduzido utilizando a plataforma open-source [Uns
 ## Resultados
 
 ### Seq2seq
-Conforme apresentado durante a apresentação, essa abordagem não foi capaz de apresentar resultados relevantes dado o poder computacional disponível.
-
-[Apresentar os principais resultados obtidos no projeto, incluindo os resultados dos experimentos com as três arquiteturas, as métricas de avaliação, os resultados da aplicação e as principais observações.]
+Conforme apresentado durante a apresentação, essa abordagem não foi capaz de apresentar resultados relevantes dado o poder computacional disponível. Ainda assim, percebemosq que devemos treinar um modelo para realizar essa tarefa com um número entre 15 e 20 épocas de treinamento devida à complexidade do problema. Além disso, é importante ressaltar que deve-se ter uma grande janela de contexto, visto que a junção de input + output dá um resultado com muitos tokens.
 
 <!-- Inserir gráficos, tabelas e imagens dos resultados -->
 
