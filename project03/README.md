@@ -46,7 +46,18 @@ Link do Canva : https://www.canva.com/design/DAHcEbrZCFc/jYxZHP8PvEmhrqP0Rs-OQg/
 
 ## Demonstração Executável
 
-[Inserir link para a demonstração executável, notebook ou instruções para executar o pipeline e a aplicação.]
+Rodar pelo navegador:
+https://ai.studio/apps/4dad04ee-20e1-486a-8975-1cde4f1f3bf6
+
+Rodar localmente:
+https://github.com/ThiagoATNascimento/DiplografoVisualizer
+
+Prerequisites: Node.js
+
+    Install dependencies: npm install
+    Set the GEMINI_API_KEY in .env.local to your Gemini API key
+    Run the app: npm run dev
+
 
 ---
 
