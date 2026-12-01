@@ -282,22 +282,6 @@ Ao separar as relações, o desempenho nas arestas semânticas foi próximo: F1 
 
 Esses resultados devem ser interpretados com uma ressalva metodológica. No Seq2Tags, as arestas foram avaliadas a partir dos nós ouro do MACCROBAT, enquanto o Seq2Matrix foi avaliado ponta a ponta a partir do texto. Dessa forma, o desempenho mais alto do Seq2Tags nas arestas não representa necessariamente um pipeline completo mais preciso, pois não considera erros na etapa anterior de identificação dos nós. Uma comparação conclusiva exigirá que as três arquiteturas sejam executadas sobre os mesmos casos e avaliadas com o mesmo processo de reconstrução e comparação dos grafos.
 
-### 2. Análise qualitativa dos grafos extraídos
-
-#### 2.1 Seq2Tags
-
-Como exemplo qualitativo, foi utilizado o documento `24781756` do conjunto de validação. Nesse caso, o grafo previsto contém **94 nós** e **76 arestas**. Todos os nós utilizados nessa reconstrução são nós ouro do MACCROBAT, pois o pipeline atual ainda não encadeia automaticamente a saída prevista pelo classificador de nós com o classificador de arestas. Por esse motivo, a análise a seguir avalia principalmente o comportamento da classificação das arestas e a coerência estrutural da máscara de esquema.
-
-O modelo acertou relações frequentes e explicitamente representadas no texto, como `Apgar -> REVEALS -> 9`, `Metabolic work up -> REVEALS -> normal`, `male -> UNDERGOES -> US`, `male -> HAS_SYMPTOM -> cardiomegaly` e `hemorrhage -> OCCURS_IN -> occipital region`. Essas predições mostram que o classificador conseguiu recuperar associações próximas, com tipos compatíveis com o esquema. Na maioria delas, o tipo de aresta também mantém a assinatura correta entre origem e destino.
-
-A comparação com o grafo ouro permite observar falsos positivos. Por exemplo, o modelo passou a prever `Apgar -> REVEALS -> 32 cm`, `head circumference -> REVEALS -> 9`, `tricuspid regurge -> OCCURS_IN -> cortical` e `cardiomegaly -> OCCURS_IN -> Chest | chest`. Algumas dessas relações ligam entidades realmente presentes no texto, mas fazem associações incorretas ou incluem valores que não devem estar relacionados à menção considerada.
-
-Também existem omissões relevantes: o grafo ouro contém arestas como `male -> UNDERGOES -> Pathology`, `male -> UNDERGOES -> Hearing test`, `male -> DIAGNOSED_WITH -> shunt malfunctioning`, `male -> DIAGNOSED_WITH -> blindness` e `ultrasound -> REVEALS -> normal`, que não aparecem na previsão. Há ainda casos em que uma entidade participa de uma relação correta, mas com associação incompleta, como `ammonia -> REVEALS -> 277 μm` no ouro e `ammonia -> REVEALS -> elevated` na previsão.
-
-Apesar desses erros, o grafo previsto apresentou validação estrutural coerente: não foram encontrados problemas no esquema e todas as 76 arestas respeitaram a combinação de tipos permitida pelo modelo lógico. Esse resultado confirma o efeito da máscara de esquema: ela impede arestas inválidas, mas não elimina falsos positivos ou omissões entre pares estruturalmente válidos.
-
-<!-- Inserir exemplos de grafos -->
-
 
 ---
 
