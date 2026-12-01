@@ -185,7 +185,7 @@ O uso do MACCROBAT eliminou grande parte da dependência de supervisão fraca na
 
 ### Seq2Seq — Geração de grafos como sequência
 
-#### Ferramentas
+#### 1. Ferramentas
 
 Foi utilizado o dataset **MACCROBAT** para realizar o fine-tuning dos seguintes modelos de linguagem:
 
@@ -197,7 +197,7 @@ O processo de fine-tuning foi conduzido utilizando a plataforma open-source [Uns
 
 A abordagem Seq2Seq (*Sequence-to-Sequence*) formula a extração de grafos de conhecimento clínico como uma tarefa unificada de geração autoregressiva de texto estruturado. Diferentemente de arquiteturas em múltiplos estágios (que separam o reconhecimento de entidades da classificação de relações), um Modelo de Linguagem Grande (LLM) é ajustado via *Supervised Fine-Tuning* (SFT) para mapear diretamente o relato clínico bruto em uma sequência JSON válida contendo todos os nós e arestas do grafo.
 
-#### Modelos Utilizados e Plataforma de Treinamento
+#### 2. Modelos Utilizados e Plataforma de Treinamento
 
 Para viabilizar o treinamento e a inferência sob restrições de hardware local (GPU com 4 GB de VRAM), foram selecionados três modelos de linguagem compactos e pré-quantizados em 4 bits, ajustados por meio da plataforma open-source [Unsloth](https://unsloth.ai/):
 
@@ -205,7 +205,7 @@ Para viabilizar o treinamento e a inferência sob restrições de hardware local
 * `Qwen2.5-1.5B-Instruct-unsloth-bnb-4bit`
 * `Llama-3.2-1B-Instruct-unsloth-bnb-4bit`
 
-#### Pré-processamento e Formato de Serialização do Grafo
+#### 3. Pré-processamento e Formato de Serialização do Grafo
 
 Os casos clínicos do dataset **MACCROBAT** (no formato `.txt`/`.ann`) são inicialmente convertidos para o esquema canônico do projeto (`schema.py`) e divididos em nível de documento via `splits.json` em **140 casos de treino (70%)**, **30 de validação (15%)** e **30 de teste (15%)**, evitando vazamento de dados entre conjuntos e garantindo avaliação justa em relação às demais abordagens do grupo.
 
@@ -220,13 +220,13 @@ Cada grafo ouro é instanciado a partir das anotações convertidas (`Graph.from
 
 Para o treinamento supervisionado por instrução, cada caso é estruturado em uma tripla no formato Alpaca (`instruction`, `input`, `output`), combinando uma instrução fixa com as regras do esquema, o texto clínico integral como entrada e o JSON compactado (sem espaçamentos supérfluos para otimizar o orçamento de tokens) como saída alvo.
 
-#### Processo de Fine-Tuning (QLoRA)
+#### 4. Processo de Fine-Tuning (QLoRA)
 
 O ajuste fino é realizado com a técnica **QLoRA** (*Quantized Low-Rank Adaptation*), que mantém os pesos originais do modelo base congelados em precisão de 4 bits (preservando o conhecimento linguístico e biomédico pré-treinado) enquanto treina apenas matrizes adaptadoras de baixo posto (A e B) injetadas em todas as camadas lineares de atenção e *feedforward* (`all-linear`: `q_proj`, `k_proj`, `v_proj`, `o_proj`, `gate_proj`, `up_proj` e `down_proj`).
 
 As configurações principais adotadas incluem posto r = 16, fator de escala alpha = 16, *dropout* igual a `0.00` (habilitando as otimizações de kernel do Unsloth) e janela de contexto de `16384` tokens para comportar a instrução, o relato clínico e o grafo JSON completo. Durante o treinamento nos 140 casos, o desempenho é monitorado no conjunto de validação (`unsloth_val.json`) para controle de *overfitting* e seleção dos melhores hiperparâmetros.
 
-#### Geração e Reconstrução dos Grafos
+#### 5. Geração e Reconstrução dos Grafos
 
 Na etapa de inferência sobre os 30 casos de teste inéditos, a ideia seria que o modelo ajustado recebe exatamente a mesma `instruction` utilizada no treinamento concatenada ao texto clínico de entrada, gerando assim a string JSON correspondente ao grafo.
 
