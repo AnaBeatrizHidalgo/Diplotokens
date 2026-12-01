@@ -247,9 +247,6 @@ Diferentemente da Seq2Tags, que separa a classificação de nós e arestas em do
 
 **Limitações.** O modelo só vê uma linha por vez, então relações entre linhas são perdidas; o número de nós por janela é limitado pelo de queries; e cada nó é associado a uma única menção por janela.
 
-### 4. Avaliação dos modelos
-
-Essa seção está descrita ao longo de "Análises que podem ser realizadas e pela Metodologia de cada abordagem.
 
 ---
 
